@@ -1,0 +1,68 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  DOTNET_VERSION: "11.0.x"
+  CONFIG: Release
+  PLATFORM: x64
+  RID: win-x64
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Publish FourFingersDragOnWindows (win-x64)
+        shell: pwsh
+        run: |
+          dotnet publish ThreeFingersDragOnWindows/ThreeFingersDragOnWindows.csproj `
+            -c ${{ env.CONFIG }} -r ${{ env.RID }} --self-contained false `
+            -p:Platform=${{ env.PLATFORM }} `
+            -p:AppxPackageSigningEnabled=false -p:GenerateTemporaryStoreCertificate=false `
+            -o publish/win-x64
+
+      - name: Publish FourFingersDragElevator (win-x64)
+        shell: pwsh
+        run: |
+          dotnet publish ThreeFingersDragElevator/ThreeFingersDragElevator.csproj `
+            -c ${{ env.CONFIG }} -r ${{ env.RID }} --self-contained false `
+            -p:Platform=${{ env.PLATFORM }} `
+            -o publish/elevator
+
+      - name: Stage payload
+        shell: pwsh
+        run: |
+          Copy-Item publish/elevator/FourFingersDragElevator.exe publish/win-x64/ -Force
+          Copy-Item publish/elevator/FourFingersDragElevator.dll publish/win-x64/ -Force
+
+      - name: Zip
+        shell: pwsh
+        run: |
+          $name = "FourFingersDragOnWindows-win-x64"
+          if (Test-Path "$name.zip") { Remove-Item "$name.zip" }
+          Compress-Archive -Path publish/win-x64/* -DestinationPath "$name.zip" -Force
+          (Get-FileHash "$name.zip" -Algorithm SHA256).Hash.ToLower() | Set-Content "$name.zip.sha256"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            FourFingersDragOnWindows-win-x64.zip
+            FourFingersDragOnWindows-win-x64.zip.sha256
+          draft: false
+          prerelease: false
