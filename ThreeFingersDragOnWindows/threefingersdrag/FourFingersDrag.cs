@@ -13,18 +13,21 @@ public class FourFingersDrag {
 
     private readonly DistanceManager _distanceManager = new();
     private readonly FingersCounter _fingersCounter = new();
+    private readonly TemporalAccelerator _temporalAccelerator = new();
     private readonly Timer _dragEndTimer = new();
     private bool _isDragging;
-    
+
     public FourFingersDrag(){
         _dragEndTimer.AutoReset = false;
         _dragEndTimer.Elapsed += OnTimerElapsed;
     }
 
     public void OnTouchpadContact(TouchpadContact[] oldContacts, TouchpadContact[] contacts, long elapsed){
-        bool hasFingersReleased = elapsed > RELEASE_FINGERS_THRESHOLD_MS;
-        Debug.WriteLine("\nTFD: " + string.Join(", ", oldContacts.Select(c => c.ToString())) + " | " + string.Join(", ", contacts.Select(c => c.ToString())) + " | " + elapsed);
         bool areContactsIdsCommons = FingersCounter.AreContactsIdsCommons(oldContacts, contacts);
+        // "fingers released" must mean contacts actually changed/dropped, not just a slow frame (>threshold)
+        bool hasFingersReleased = elapsed > RELEASE_FINGERS_THRESHOLD_MS && !areContactsIdsCommons;
+        if(hasFingersReleased) _temporalAccelerator.Reset();
+        Debug.WriteLine("\nTFD: " + string.Join(", ", oldContacts.Select(c => c.ToString())) + " | " + string.Join(", ", contacts.Select(c => c.ToString())) + " | " + elapsed);
 
         (_, Point longestDistDelta, float longestDist2D) = _distanceManager.GetLongestDist2D(oldContacts, contacts, hasFingersReleased);
         (int fingersCount, int shortDelayMovingFingersCount, int longDelayMovingFingersCount, int originalFingersCount) = _fingersCounter.CountMovingFingers(contacts, areContactsIdsCommons, longestDist2D, hasFingersReleased);
@@ -42,13 +45,15 @@ public class FourFingersDrag {
             // Condition over originalFingersCount to catch cases where the drag has continued with only two or four fingers
             Debug.WriteLine("    STOP DRAG, Left click up");
             StopDrag();
-            
+
         }else if(fingersCount >= 3 && originalFingersCount == 4 && areContactsIdsCommons && _isDragging){
             // Dragging
             if(App.SettingsData.FourFingersDragCursorMove){
                 Debug.WriteLine("    MOVING, (x, y) = (" + longestDistDelta.x + ", " + longestDistDelta.y + ")");
 
-                Point delta = DistanceManager.ApplySpeedAndAcc(longestDistDelta, (int) elapsed);
+                _temporalAccelerator.Update((float) elapsed);
+                Point delta = DistanceManager.ApplySpeedAndAcc(longestDistDelta, (int) elapsed, App.SettingsData.FourFingersDragCursorSpeed, App.SettingsData.FourFingersDragCursorAcceleration);
+                delta = _temporalAccelerator.Apply(delta, App.SettingsData.FourFingersDragCursorAcceleration);
                 MouseOperations.ShiftCursorPosition(delta.x, delta.y);
 
                 _dragEndTimer.Stop();
@@ -67,6 +72,7 @@ public class FourFingersDrag {
 
     private void StopDrag(){
         _isDragging = false;
+        _temporalAccelerator.Reset();
         MouseOperations.MouseClick(MouseOperations.MOUSEEVENTF_MIDDLEUP);
     }
 
