@@ -54,10 +54,12 @@ public class ContactsManager {
     }
 
     private void RegisterTouchpadContact(TouchpadContact contact){
+        long now = Ctms(); // one timestamp per contact
+
         foreach(var lastContact in _lastContacts){
             if(lastContact.ContactId == contact.ContactId){
                 // A contact is registered twice: send the event with the list of all contacts
-                if(Ctms() - _lastInput < 50)
+                if(now - _lastInput < 50)
                     // If contacts have all been released for a long time, cancel the last contact list
                     _source.OnTouchpadContact(_lastContacts.ToArray());
                 _lastContacts.Clear();
@@ -65,7 +67,7 @@ public class ContactsManager {
             }
         }
 
-        _lastInput = Ctms();
+        _lastInput = now;
         // Add the contact to the list
         _lastContacts.Add(contact);
     }

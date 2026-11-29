@@ -84,15 +84,18 @@ public sealed partial class HandlerWindow : Window {
     private long _lastContactCtms = Ctms();
     
     public void OnTouchpadContact(TouchpadContact[] contacts){
+        long now = Ctms();                 // one timestamp for the whole event
+        long elapsed = now - _lastContactCtms;
+
         if(App.SettingsData.ThreeFingersDrag){
-            _threeFingersDrag.OnTouchpadContact(_oldContacts, contacts, Ctms() - _lastContactCtms);
+            _threeFingersDrag.OnTouchpadContact(_oldContacts, contacts, elapsed);
         }
         if(App.SettingsData.FourFingersDrag){
-            _fourFingersDrag.OnTouchpadContact(_oldContacts, contacts, Ctms() - _lastContactCtms);
+            _fourFingersDrag.OnTouchpadContact(_oldContacts, contacts, elapsed);
         }
 
         _app.OnTouchpadContact(contacts); // Transfer to App for displaying contacts in SettingsWindow
-        _lastContactCtms = Ctms();
+        _lastContactCtms = Ctms();        // end-of-processing: elapsed becomes just the gap (queued events => ~0), not procMs
         _oldContacts = contacts;
     }
     

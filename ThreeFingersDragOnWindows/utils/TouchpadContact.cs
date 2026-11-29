@@ -37,7 +37,9 @@ public struct TouchpadContact : IEquatable<TouchpadContact> {
     }
 
     public float GetDist2D(TouchpadContact contact){
-        return (float) Math.Sqrt(Math.Pow(contact.X - X, 2) + Math.Pow(contact.Y - Y, 2));
+        float dx = contact.X - X;
+        float dy = contact.Y - Y;
+        return (float) Math.Sqrt(dx * dx + dy * dy);
     }
 }
 

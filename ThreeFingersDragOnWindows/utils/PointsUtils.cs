@@ -44,16 +44,20 @@ public struct Point
 
     public float Length()
     {
-        return (float)Math.Sqrt(Math.Pow(x, 2) + Math.Pow(y, 2));
+        return (float)Math.Sqrt(x * x + y * y);
     }
 
     public float DistTo(Point point)
     {
-        return (float)Math.Sqrt(Math.Pow(x - point.x, 2) + Math.Pow(y - point.y, 2));
+        float dx = x - point.x;
+        float dy = y - point.y;
+        return (float)Math.Sqrt(dx * dx + dy * dy);
     }
     public float DistTo(IntMousePoint point)
     {
-        return (float)Math.Sqrt(Math.Pow(x - point.x, 2) + Math.Pow(y - point.y, 2));
+        float dx = x - point.x;
+        float dy = y - point.y;
+        return (float)Math.Sqrt(dx * dx + dy * dy);
     }
 
     public static Point Empty = new(0, 0);

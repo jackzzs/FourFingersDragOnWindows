@@ -54,6 +54,8 @@ public class MouseOperations {
     [DllImport("user32.dll", SetLastError = true)]
     private static extern uint SendInput(uint nInputs, Input[] pInputs, int cbSize);
 
+    private static readonly int InputSize = Marshal.SizeOf<Input>();
+
     private static void MoveMouse(int dx, int dy){
         var input = new Input[1];
         input[0].type = INPUT_MOUSE;
@@ -61,7 +63,7 @@ public class MouseOperations {
         input[0].mi.dy = dy;
         input[0].mi.dwFlags = MOUSEEVENTF_MOVE;
 
-        var result = SendInput(1, input, Marshal.SizeOf(typeof(Input)));
+        var result = SendInput(1, input, InputSize);
         if(result == 0) Console.WriteLine("Failed to move the mouse. Error code: " + Marshal.GetLastWin32Error());
     }
 
@@ -70,7 +72,7 @@ public class MouseOperations {
         input[0].type = INPUT_MOUSE;
         input[0].mi.dwFlags = mouseEventFlag;
 
-        var result = SendInput(1, input, Marshal.SizeOf(typeof(Input)));
+        var result = SendInput(1, input, InputSize);
 
         if(result == 0) Console.WriteLine("Failed to send mouse click. Error code: " + Marshal.GetLastWin32Error());
     }
